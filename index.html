@@ -427,7 +427,7 @@
     // Where each option happens. Shown under the Pickup / Delivery / Meetup switch.
     // Leave a line as "" to hide it. Keep it general (barangay or landmark), not a house address.
     const AREA_NOTES = {
-      Pickup:   "We'll send the exact pickup pin when we confirm your order.",
+      Pickup:   "We'll message you the pickup details when we confirm your order.",
       Delivery: "",   // e.g. "We deliver within [towns]"
       Meetup:   ""    // e.g. "Meetup at [mall or school gate]"
     };
@@ -1069,7 +1069,8 @@
           errorText.textContent = 'Sorry, orders are closed right now. Please check again soon.';
           return;
         }
-        if (location.pathname.endsWith('preview.html')) {
+        // Cloudflare Pages serves preview.html at /preview, so match both.
+        if (/\/preview(\.html)?$/.test(location.pathname)) {
           errorText.textContent = 'Preview page: ordering is turned off here. Everything above checks out.';
           return;
         }
