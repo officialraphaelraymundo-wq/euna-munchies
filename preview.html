@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Euna's Munchies — Scoopable Cookies ₱99/pc</title>
+  <meta name="description" content="Gooey chocolate chunk cookie in its own golden tray. Order for pickup, delivery or meetup." />
+  <!-- Link preview for Facebook / Messenger (check with Meta's Sharing Debugger after deploying) -->
+  <meta property="og:url" content="https://eunamunchies.pages.dev/" />
+  <meta property="og:title" content="Euna's Munchies — Scoopable Cookies ₱99/pc" />
+  <meta property="og:description" content="Gooey chocolate chunk cookie in its own golden tray. Order for pickup, delivery or meetup." />
+  <meta property="og:image" content="https://eunamunchies.pages.dev/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --espresso: #412e1d;
+      --espresso-deep: #1b1109;
+      --cream: #f5efe6;
+      --gold: #f5b027;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #1b1109;
+      color: #f5efe6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .font-kinetic {
+      font-family: 'Syne', 'Fredoka', sans-serif;
+    }
+
+    /* Fixed Interactive WebGL2 Canvas */
+    #webglCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Kinetic Scroll Elements */
+    .kinetic-skew {
+      will-change: transform;
+      transition: transform 0.08s linear;
+    }
+    .tilt-card {
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    .glass-panel {
+      background: rgba(43, 28, 17, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(245, 176, 39, 0.25);
+    }
+
+    /* Tactile 3D Button & Squish Physics */
+    .tactile-btn {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, background-color 0.15s ease;
+      box-shadow: 0 5px 0 #150c05;
+    }
+    .tactile-btn:active {
+      transform: translateY(4px) scale(0.96);
+      box-shadow: 0 1px 0 #150c05;
+    }
+
+    .tactile-pill {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 3px 0 rgba(27, 17, 9, 0.22);
+    }
+    .tactile-pill:active {
+      transform: translateY(2px) scale(0.93);
+    }
+    .tactile-pill.is-active {
+      background-color: #412e1d;
+      color: #fef3c7;
+      border-color: #412e1d;
+      box-shadow: 0 3px 0 #1f140c;
+      transform: translateY(-1px);
+    }
+
+    @keyframes springPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.24) rotate(-2deg); }
+      75% { transform: scale(0.94) rotate(1deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .animate-pop {
+      animation: springPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes cardFlip {
+      0% { transform: scale(0.92) rotate(-3deg); opacity: 0.75; }
+      60% { transform: scale(1.05) rotate(1.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-card {
+      animation: cardFlip 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes modalSpring {
+      0% { transform: translateY(28px) scale(0.86); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .modal-spring {
+      animation: modalSpring 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Sliding Segmented Control Pill */
+    .segment-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: #e7ddd0;
+      border-radius: 14px;
+      padding: 3px;
+      box-shadow: inset 0 2px 4px rgba(65, 46, 29, 0.14);
+    }
+    .segment-glider {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc((100% - 6px) / 3);
+      background: #412e1d;
+      border-radius: 11px;
+      box-shadow: 0 2px 0 #1f140c;
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 0;
+    }
+    .segment-btn {
+      position: relative;
+      z-index: 1;
+      transition: color 0.2s ease, transform 0.15s ease;
+    }
+    .segment-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Keep section headings visible below the fixed top bar when jumping to them */
+    section[id] { scroll-margin-top: 80px; }
+
+    /* Order form fields: 16px text so phones don't zoom in while typing */
+    .order-field {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #f8f3ec;
+      border: 1px solid rgba(65, 46, 29, 0.2);
+      color: #412e1d;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .order-field::placeholder { color: #a8a29e; }
+    .order-field:focus { outline: none; border-color: #412e1d; }
+
+    /* Respect "reduce motion" phone setting */
+    @media (prefers-reduced-motion: reduce) {
+      .kinetic-skew, .tilt-card, .animate-pop, .animate-card, .modal-spring { transition: none !important; animation: none !important; }
+    }
+
+    /* Outline Stroke Kinetic Display Text */
+    .stroke-text {
+      -webkit-text-stroke: 1.5px rgba(245, 239, 230, 0.45);
+      color: transparent;
+    }
+  </style>
+</head>
+<body class="selection:bg-amber-400 selection:text-[#1b1109]">
+
+  <div id="setupBanner" hidden class="fixed bottom-0 inset-x-0 z-50 bg-amber-100 text-amber-900 text-xs text-center px-4 py-2 border-b border-amber-300">
+    Setup needed: orders are not being saved yet. Add the Apps Script URL in the SETTINGS section of the script.
+  </div>
+
+  <!-- BACKGROUND INTERACTIVE WEBGL2 SHADER CANVAS -->
+  <canvas id="webglCanvas"></canvas>
+
+  <!-- ORDER CARD ONLY (matches the blueprint) -->
+  <div class="relative z-10">
+    <section id="orderSection" class="min-h-screen py-6 px-4 flex flex-col items-center justify-center">
+
+      <!-- THE TACTILE PHONE CARD (Fits in one screen on phone, zero clutter) -->
+      <div class="w-full max-w-[395px] bg-[#f5efe6] text-[#412e1d] rounded-[34px] border-[5px] border-[#412e1d] shadow-[0_25px_70px_rgba(0,0,0,0.75)] flex flex-col justify-between p-4 space-y-3 relative overflow-hidden">
+
+        <!-- 1. LOGO + SUBTITLE ABOUT PRODUCT, PHOTO DECK CENTERED BELOW -->
+        <div class="bg-[#412e1d] text-[#f5efe6] rounded-2xl p-3 pt-4 shadow-md relative flex flex-col items-center text-center gap-1">
+          <span id="priceTagPill" class="absolute top-3 right-3 bg-amber-400 text-[#24180e] font-display font-bold text-sm px-2.5 py-0.5 rounded-full shadow-sm shrink-0">
+                ₱99/pc
+              </span>
+          <img src="logo.png" alt="Euna's Munchies Logo" width="346" height="281" class="h-14 w-auto object-contain mx-auto" />
+          <h3 class="font-display text-base font-bold tracking-wide text-[#f7f1e5] uppercase leading-tight">
+              Scoopable Cookies
+            </h3>
+          <p class="text-[11px] text-amber-100/85 leading-snug">
+              Gooey chocolate chunk cookie in its own golden tray. <span class="underline text-amber-300 cursor-pointer" id="tapPhotoHint">More photos</span>
+            </p>
+          <button id="photoDeckBtn" type="button" class="relative w-40 h-52 mx-auto mt-1 rounded-xl overflow-hidden shrink-0 border-2 border-amber-300/80 shadow-md group focus:outline-none active:scale-90 transition-transform" aria-label="Tap to switch cookie photo">
+            <img id="deckPhotoImg" src="photos/1.jpg" alt="Scoopable Cookie" class="w-full h-full object-cover" />
+            <span class="absolute bottom-1 right-1 bg-black/70 text-amber-200 text-[9px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
+              <i data-lucide="sparkles" class="w-2.5 h-2.5"></i>
+              <span id="photoCounterText">1/6</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- 2. NUMBER OF ORDERS -->
+        <div class="bg-white rounded-2xl px-3.5 py-2.5 border-2 border-[#412e1d]/15 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">1. Number of Orders</span>
+              <div class="font-display text-sm font-bold text-[#412e1d] flex items-center gap-1.5">
+                <span>Golden Tray</span>
+                <span class="text-xs font-normal text-stone-500">•</span>
+                <span id="liveSubtotalText" class="text-amber-700 font-bold">₱99</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="qtyMinusBtn" type="button" class="tactile-btn w-9 h-9 rounded-xl bg-[#efe6d8] text-[#412e1d] font-display font-bold text-lg flex items-center justify-center border border-[#412e1d]/20" aria-label="Decrease orders">
+                −
+              </button>
+              <div id="qtyDisplayBox" class="w-11 h-9 rounded-xl bg-[#412e1d] text-amber-100 font-display font-bold text-lg flex items-center justify-center shadow-inner">
+                1
+              </div>
+              <button id="qtyPlusBtn" type="button" class="tactile-btn w-9 h-9 rounded-xl bg-amber-400 text-[#24180e] font-display font-bold text-lg flex items-center justify-center border border-[#412e1d]/20" aria-label="Increase orders">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 mt-2">
+            <button type="button" data-qty="1" class="qty-chip tactile-pill is-active py-1 rounded-lg text-[11px] font-display font-bold border border-[#412e1d]/20 bg-[#f8f3ec]">
+              1 pc
+            </button>
+            <button type="button" data-qty="2" class="qty-chip tactile-pill py-1 rounded-lg text-[11px] font-display font-bold border border-[#412e1d]/20 bg-[#f8f3ec]">
+              2 pcs
+            </button>
+            <button type="button" data-qty="4" class="qty-chip tactile-pill py-1 rounded-lg text-[11px] font-display font-bold border border-[#412e1d]/20 bg-[#f8f3ec]">
+              4 pcs
+            </button>
+            <button type="button" data-qty="6" class="qty-chip tactile-pill py-1 rounded-lg text-[11px] font-display font-bold border border-[#412e1d]/20 bg-[#f8f3ec]">
+              6 pcs
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. MODE OF DELIVERY + CUSTOMER DETAILS -->
+        <div class="bg-white rounded-2xl px-3.5 py-2.5 border-2 border-[#412e1d]/15 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">2. Mode of Delivery</span>
+            <span id="deliveryHintBadge" class="text-[11px] font-semibold text-stone-500">Pick up from us</span>
+          </div>
+
+          <div class="segment-track">
+            <div id="deliveryGlider" class="segment-glider"></div>
+            <button type="button" data-del="0" data-mode="Pickup" class="del-seg-btn segment-btn py-1.5 text-xs font-display font-bold text-amber-100 flex items-center justify-center gap-1">
+              <i data-lucide="store" class="w-3.5 h-3.5"></i>
+              <span>Pickup</span>
+            </button>
+            <button type="button" data-del="1" data-mode="Delivery" class="del-seg-btn segment-btn py-1.5 text-xs font-display font-bold text-[#412e1d] flex items-center justify-center gap-1">
+              <i data-lucide="bike" class="w-3.5 h-3.5"></i>
+              <span>Delivery</span>
+            </button>
+            <button type="button" data-del="2" data-mode="Meetup" class="del-seg-btn segment-btn py-1.5 text-xs font-display font-bold text-[#412e1d] flex items-center justify-center gap-1">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              <span>Meetup</span>
+            </button>
+          </div>
+
+          <!-- The wrapper holds the hidden attribute: Tailwind's "flex" class would override it -->
+          <div id="areaNote" hidden>
+            <p class="text-[12px] font-semibold text-[#412e1d] bg-[#f8f3ec] rounded-lg px-2.5 py-1.5 leading-snug flex items-start gap-1.5">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-700"></i>
+              <span id="areaNoteText"></span>
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <input id="custLocInput" type="text" placeholder="Preferred pickup time" aria-label="Pickup time, delivery address, or meetup place" class="order-field" />
+            <p id="deliveryFeeNote" hidden class="text-[11px] text-stone-500 leading-snug">Delivery fee is separate. We will tell you the fee in our reply.</p>
+            <div class="grid grid-cols-1 gap-1.5">
+              <input id="custNameInput" type="text" autocomplete="name" placeholder="Your name" aria-label="Your name" class="order-field" />
+              <input id="custContactInput" type="text" placeholder="Mobile no. or Messenger name" aria-label="Mobile number or Messenger name" class="order-field" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. MODE OF PAYMENT (WHEN CLICKED POP UP QR) -->
+        <div class="bg-white rounded-2xl px-3.5 py-2.5 border-2 border-[#412e1d]/15 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">3. Mode of Payment</span>
+            <span id="qrReadyPill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+              Tap to show QR
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2" id="paymentButtons">
+            <!-- Filled from PAYMENT_OPTIONS in the script -->
+          </div>
+
+          <div id="paymentPhotoBox" hidden>
+            <label class="order-field flex items-center gap-2.5 cursor-pointer">
+              <img id="paymentPhotoThumb" alt="Your payment screenshot" class="hidden w-10 h-10 rounded-lg object-cover border border-[#412e1d]/20 shrink-0" />
+              <i id="paymentPhotoIcon" data-lucide="image-plus" class="w-5 h-5 text-amber-800 shrink-0"></i>
+              <span id="paymentPhotoText" class="text-sm text-stone-500">Attach your payment screenshot</span>
+              <input id="paymentPhotoInput" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <p id="formErrorText" class="text-[11px] font-semibold text-red-700 leading-snug" role="alert"></p>
+
+        <!-- 5. WAIT FOR REPLY MESSAGE FOR CONFIRMATION -->
+        <div id="statusBanner" class="bg-amber-100/90 border border-dashed border-amber-700/50 rounded-xl px-3 py-2 flex items-center gap-2.5 transition-all">
+          <span class="relative flex h-2.5 w-2.5 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-600 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-700"></span>
+          </span>
+          <p id="statusBannerText" class="text-[11px] font-semibold text-[#412e1d] leading-tight">
+            Checking the next bake day…
+          </p>
+        </div>
+
+        <!-- 6. SUBMIT BUTTON -->
+        <button id="submitBtn" type="button" class="tactile-btn w-full py-3.5 rounded-2xl bg-[#412e1d] text-amber-300 font-display text-lg font-bold tracking-wider uppercase flex items-center justify-center gap-2">
+          <span>SUBMIT</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-[#24180e] font-bold" id="submitPriceBadge">₱99</span>
+        </button>
+
+        <!-- POP-UP QR OVERLAY (Inside Phone Frame) -->
+        <div id="qrPopupOverlay" class="hidden absolute inset-0 z-30 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="modal-spring bg-[#fffdf9] w-full rounded-3xl p-4 border-4 border-[#412e1d] shadow-2xl text-center space-y-3">
+            <div class="flex items-center justify-between">
+              <span id="qrPopupMethodBadge" class="px-2.5 py-0.5 rounded-full bg-amber-200 text-[#412e1d] font-display font-bold text-xs">
+                Payment QR
+              </span>
+              <button id="closeQrBtn" type="button" aria-label="Close" class="tactile-pill w-7 h-7 rounded-full bg-stone-200 text-[#412e1d] font-bold text-xs flex items-center justify-center">
+                ✕
+              </button>
+            </div>
+
+            <div class="bg-[#412e1d] rounded-2xl p-3 text-amber-50 space-y-2 shadow-inner">
+              <img src="logo.png" alt="Euna's Munchies" class="h-8 mx-auto object-contain" />
+              <div id="qrImageBox" class="bg-white p-2 rounded-xl w-48 h-48 mx-auto flex items-center justify-center overflow-hidden shadow">
+                <!-- Real QR image goes here (see PAYMENT_OPTIONS) -->
+              </div>
+              <div class="text-sm font-bold text-amber-300" id="qrPopupAmount">Amount to Pay: ₱99</div>
+              <div class="text-[11px] text-amber-100/80" id="qrPopupAcct"></div>
+            </div>
+
+            <button id="qrScannedDoneBtn" type="button" class="tactile-btn w-full py-2.5 rounded-xl bg-amber-400 text-[#24180e] font-display font-bold text-sm">
+              I've Paid ✓
+            </button>
+          </div>
+        </div>
+
+        <!-- SUBMITTED ORDER OVERLAY -->
+        <div id="submittedOverlay" class="hidden absolute inset-0 z-30 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="modal-spring bg-[#fffdf9] w-full rounded-3xl p-5 border-4 border-[#412e1d] shadow-2xl text-center space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-amber-400 text-[#24180e] mx-auto flex items-center justify-center shadow-md">
+              <i data-lucide="cookie" class="w-8 h-8"></i>
+            </div>
+            <h3 class="font-display text-xl font-bold text-[#412e1d]">Order Sent!</h3>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              Please <strong>wait for our reply message</strong> to confirm your order.
+            </p>
+
+            <div id="receiptSummaryBox" class="bg-[#f5efe6] rounded-2xl p-3 text-left text-xs space-y-1 border border-[#412e1d]/15 font-medium text-[#412e1d]">
+              <!-- Filled by script -->
+            </div>
+
+            <a id="messengerBtn" target="_blank" rel="noopener" class="hidden tactile-btn w-full py-2.5 rounded-xl bg-[#0866ff] text-white font-display font-bold text-xs">
+              Send Order on Messenger
+            </a>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="copySlipBtn" type="button" class="tactile-pill py-2.5 rounded-xl border-2 border-[#412e1d] bg-white text-[#412e1d] font-display font-bold text-xs">
+                Copy Order
+              </button>
+              <button id="resetOrderBtn" type="button" class="tactile-btn py-2.5 rounded-xl bg-[#412e1d] text-amber-300 font-display font-bold text-xs">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ===================== SETTINGS (edit these) =====================
+    const PRICE_PER_PIECE = 99;
+
+    // Paste the Apps Script "Web app" URL here (ends in /exec).
+    const ORDER_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwuUa6wWAhAUjkokiWloLjmipUKW-ZHveT-8_SYhroWqo1U3jVOP-eizczvaiC8wUI8/exec";
+
+    // Facebook Page username (the part after facebook.com/). Leave "" to hide the Messenger button.
+    const MESSENGER_PAGE = "";
+
+    // Put the real QR image files in the same folder as this page.
+    const PAYMENT_OPTIONS = [
+      { name: "GCash",    qrImage: "qr-gcash.png",    accountLabel: "GCash · Samantha Clarisse R." },
+      { name: "MariBank", qrImage: "qr-maribank.png", accountLabel: "MariBank · Samantha Clarisse R." },
+      { name: "GoTyme",   qrImage: "qr-gotyme.png",   accountLabel: "GoTyme · Samantha Clarisse R." },
+      { name: "Cash",     cash: true }   // paid on pickup / delivery / meetup: no QR, no screenshot
+    ];
+
+    // Where each option happens. Shown under the Pickup / Delivery / Meetup switch.
+    // Leave a line as "" to hide it. Keep it general (barangay or landmark), not a house address.
+    const AREA_NOTES = {
+      Pickup:   "We'll message you the pickup details when we confirm your order.",
+      Delivery: "",   // e.g. "We deliver within [towns]"
+      Meetup:   ""    // e.g. "Meetup at [mall or school gate]"
+    };
+    // ================================================================
+
+    const PHOTOS = [
+      "photos/1.jpg",
+      "photos/2.jpg",
+      "photos/3.jpg",
+      "photos/4.jpg",
+      "photos/5.jpg",
+      "photos/6.jpg"
+    ];
+
+    const PHOTO_TITLES = [
+      "Ready to Scoop",
+      "Scoopable Cookies Poster",
+      "Golden Trays",
+      "Fresh Off the Rack",
+      "Two Trays",
+      "One Tray"
+    ];
+
+    const DELIVERY_MODES = [
+      { name: "Pickup",   hint: "Pick up from us",      placeholder: "Preferred pickup time" },
+      { name: "Delivery", hint: "Delivered to you",     placeholder: "Complete address and landmark" },
+      { name: "Meetup",   hint: "Meet up with us",      placeholder: "Meetup place and time" }
+    ];
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const state = {
+      photoIdx: 0,
+      qty: 1,
+      deliveryIdx: 0,
+      paymentName: "",
+      hasPaid: false,
+      pulseStrength: 0.0,
+      bakeDay: "",        // e.g. "Friday, November 27" (from the WEB ORDERS tab)
+      ordersOpen: true,   // set to false when ORDERS OPEN? is NO
+      paymentPhoto: "",   // compressed screenshot as a data URL
+      lastOrder: null
+    };
+
+    const orderTotal = () => state.qty * PRICE_PER_PIECE;
+    const peso = (amount) => "₱" + amount.toLocaleString("en-PH");
+
+    // =========================================================================
+    // 1. WEBGL BACKGROUND (rendered at reduced resolution to spare phone batteries)
+    // =========================================================================
+    function initWebGL2Background() {
+      const canvas = document.getElementById('webglCanvas');
+      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+
+      // The background is a soft blur of colour, so half resolution looks the same
+      // but costs the phone's GPU about a quarter of the work.
+      const RENDER_SCALE = 0.5;
+
+      function resize() {
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * RENDER_SCALE));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * RENDER_SCALE));
+        if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      if (!gl) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const grad = ctx.createRadialGradient(canvas.width * 0.5, canvas.height * 0.4, 10, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.8);
+          grad.addColorStop(0, '#5a3d24');
+          grad.addColorStop(0.5, '#3b2818');
+          grad.addColorStop(1, '#1b1109');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        return;
+      }
+
+      const isWebGL2 = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext);
+
+      const vsSource = isWebGL2 ? `#version 300 es
+        in vec2 a_pos;
+        out vec2 v_uv;
+        void main() {
+          v_uv = a_pos * 0.5 + 0.5;
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      ` : `
+        attribute vec2 a_pos;
+        varying vec2 v_uv;
+        void main() {
+          v_uv = a_pos * 0.5 + 0.5;
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+      const fsBody = `
+        uniform vec2 u_res;
+        uniform float u_time;
+        uniform vec2 u_mouse;
+        uniform float u_scroll;
+        uniform float u_vel;
+        uniform float u_pulse;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = rot * p * 2.05;
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        vec4 computeColor(vec2 uv) {
+          vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
+          vec2 p = (uv - 0.5) * aspect;
+          vec2 m = (u_mouse - 0.5) * aspect;
+
+          float dMouse = length(p - m);
+          float ripple = sin(dMouse * 18.0 - u_time * 5.0) * exp(-dMouse * 4.5) * (0.04 + u_pulse * 0.09);
+
+          vec2 flow = p * 2.4 + vec2(0.0, u_scroll * 1.8) + ripple;
+          flow.x += u_vel * 0.15 * sin(uv.y * 8.0 + u_time);
+
+          float q = fbm(flow + u_time * 0.18);
+          float r = fbm(flow + q * 1.8 - u_time * 0.12);
+          float molten = fbm(flow + r * 2.2);
+
+          vec3 espresso = vec3(0.11, 0.07, 0.04);
+          vec3 choco = vec3(0.255, 0.18, 0.114);
+          vec3 caramel = vec3(0.62, 0.39, 0.16);
+          vec3 gold = vec3(0.96, 0.69, 0.15);
+
+          vec3 col = mix(espresso, choco, smoothstep(0.15, 0.65, molten));
+          col = mix(col, caramel, smoothstep(0.45, 0.82, r));
+
+          float spec = smoothstep(0.68, 0.92, molten + exp(-dMouse * 3.5) * 0.28);
+          col = mix(col, gold, spec * 0.55);
+
+          float vig = smoothstep(1.15, 0.25, length(p * 0.85));
+          col *= (0.55 + 0.45 * vig);
+
+          return vec4(col, 1.0);
+        }
+      `;
+
+      const fsSource = isWebGL2 ? `#version 300 es
+        precision highp float;
+        in vec2 v_uv;
+        out vec4 outColor;
+        ${fsBody}
+        void main() { outColor = computeColor(v_uv); }
+      ` : `
+        precision mediump float;
+        varying vec2 v_uv;
+        ${fsBody}
+        void main() { gl_FragColor = computeColor(v_uv); }
+      `;
+
+      function compile(type, src) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      const vs = compile(gl.VERTEX_SHADER, vsSource);
+      const fs = compile(gl.FRAGMENT_SHADER, fsSource);
+      if (!vs || !fs) return;
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        -1, -1,  1, -1, -1,  1,
+        -1,  1,  1, -1,  1,  1
+      ]), gl.STATIC_DRAW);
+
+      const posLoc = gl.getAttribLocation(prog, 'a_pos');
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+      const uRes = gl.getUniformLocation(prog, 'u_res');
+      const uTime = gl.getUniformLocation(prog, 'u_time');
+      const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+      const uScroll = gl.getUniformLocation(prog, 'u_scroll');
+      const uVel = gl.getUniformLocation(prog, 'u_vel');
+      const uPulse = gl.getUniformLocation(prog, 'u_pulse');
+
+      let mouseX = 0.5, mouseY = 0.5;
+      let targetMouseX = 0.5, targetMouseY = 0.5;
+
+      window.addEventListener('pointermove', (event) => {
+        targetMouseX = event.clientX / Math.max(window.innerWidth, 1);
+        targetMouseY = 1.0 - (event.clientY / Math.max(window.innerHeight, 1));
+      });
+
+      // Look these up once instead of on every frame
+      const skewHeadings = Array.from(document.querySelectorAll('.kinetic-skew'))
+        .filter(el => el.id !== 'kineticTitleTop' && el.id !== 'kineticTitleBottom');
+      const titleTop = document.getElementById('kineticTitleTop');
+      const titleBottom = document.getElementById('kineticTitleBottom');
+      const marquee = document.getElementById('marqueeTrack1');
+
+      let lastScrollY = window.scrollY;
+      let scrollVelocity = 0;
+      let marqueeOffset = 0;
+
+      function drawFrame(now) {
+        gl.useProgram(prog);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uTime, now * 0.001);
+        gl.uniform2f(uMouse, mouseX, mouseY);
+        const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
+        gl.uniform1f(uScroll, window.scrollY / maxScroll);
+        gl.uniform1f(uVel, Math.max(-35, Math.min(35, scrollVelocity)) * 0.08);
+        gl.uniform1f(uPulse, state.pulseStrength);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+
+      // "Reduce motion" setting on: draw one still frame and stop.
+      if (reduceMotion) {
+        drawFrame(4000);
+        return;
+      }
+
+      function animate(now) {
+        mouseX += (targetMouseX - mouseX) * 0.08;
+        mouseY += (targetMouseY - mouseY) * 0.08;
+
+        const currentY = window.scrollY;
+        const deltaY = currentY - lastScrollY;
+        lastScrollY = currentY;
+        scrollVelocity += (deltaY - scrollVelocity) * 0.18;
+        const clampedVel = Math.max(-35, Math.min(35, scrollVelocity));
+
+        state.pulseStrength *= 0.92;
+
+        const skewDeg = (clampedVel * 0.22).toFixed(2);
+        skewHeadings.forEach(el => {
+          el.style.transform = `skewX(${-skewDeg}deg)`;
+        });
+
+        if (titleTop && titleBottom) {
+          const shift = (currentY * 0.14).toFixed(1);
+          titleTop.style.transform = `translate3d(${-shift}px, 0, 0) skewX(${-skewDeg}deg)`;
+          titleBottom.style.transform = `translate3d(${shift}px, 0, 0) skewX(${skewDeg}deg)`;
+        }
+
+        if (marquee) {
+          // The ribbon text is written twice, so looping at half its width is seamless
+          const loopWidth = marquee.scrollWidth / 2;
+          marqueeOffset -= 0.8 + Math.abs(clampedVel) * 0.18;
+          if (loopWidth > 0 && marqueeOffset <= -loopWidth) marqueeOffset += loopWidth;
+          marquee.style.transform = `translate3d(${marqueeOffset}px, 0, 0)`;
+        }
+
+        drawFrame(now);
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // =========================================================================
+    // 2. TILT CARDS & PHOTO GALLERY
+    // =========================================================================
+    function attach3DTilt(card) {
+      if (reduceMotion || card.dataset.tiltAttached) return;
+      card.dataset.tiltAttached = "yes";
+      card.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse') return; // tilt only with a mouse, not while scrolling on a phone
+        const rect = card.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `perspective(700px) rotateX(${(-y * 12).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg) scale(1.02)`;
+      });
+      card.addEventListener('pointerleave', () => {
+        card.style.transform = 'perspective(700px) rotateX(0deg) rotateY(0deg) scale(1)';
+      });
+    }
+
+    function showDeckPhoto(index) {
+      state.photoIdx = index;
+      document.getElementById('deckPhotoImg').src = PHOTOS[index];
+      document.getElementById('photoCounterText').textContent = (index + 1) + '/' + PHOTOS.length;
+      triggerSpring(document.getElementById('photoDeckBtn'), 'animate-card');
+      preloadPhoto(index + 1);
+    }
+
+    // Photos are separate files now, so fetch the next one early to keep taps instant.
+    function preloadPhoto(index) {
+      if (index < PHOTOS.length) new Image().src = PHOTOS[index];
+    }
+
+    // =========================================================================
+    // 3. ORDER FORM
+    // =========================================================================
+    function triggerSpring(el, animClass = 'animate-pop') {
+      el.classList.remove(animClass);
+      void el.offsetWidth;
+      el.classList.add(animClass);
+    }
+
+    function renderPaymentButtons() {
+      const container = document.getElementById('paymentButtons');
+      container.innerHTML = '';
+      PAYMENT_OPTIONS.forEach((option) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.pay = option.name;
+        button.className = 'pay-pill tactile-pill py-2 px-2 rounded-xl border border-[#412e1d]/20 bg-[#f8f3ec] flex items-center justify-center gap-1.5 font-display font-bold text-xs';
+        button.innerHTML = '<i data-lucide="' + (option.cash ? 'banknote' : 'qr-code') + '" class="w-3.5 h-3.5"></i><span></span>';
+        button.querySelector('span').textContent = option.name;
+        button.addEventListener('click', () => option.cash ? chooseCash(option) : openQrPopup(option));
+        container.appendChild(button);
+      });
+    }
+
+    function updateUI(animateQty = false) {
+      const qtyBox = document.getElementById('qtyDisplayBox');
+      const submitBadge = document.getElementById('submitPriceBadge');
+
+      qtyBox.textContent = state.qty;
+      document.getElementById('liveSubtotalText').textContent = peso(orderTotal());
+      submitBadge.textContent = peso(orderTotal());
+      document.getElementById('priceTagPill').textContent = peso(PRICE_PER_PIECE) + '/pc';
+
+      if (animateQty) {
+        state.pulseStrength = 1.4;
+        triggerSpring(qtyBox, 'animate-pop');
+        triggerSpring(submitBadge, 'animate-pop');
+      }
+
+      document.querySelectorAll('.qty-chip').forEach(btn => {
+        btn.classList.toggle('is-active', parseInt(btn.dataset.qty, 10) === state.qty);
+      });
+
+      document.getElementById('deliveryGlider').style.transform = `translateX(${state.deliveryIdx * 100}%)`;
+      document.querySelectorAll('.del-seg-btn').forEach((btn, index) => {
+        const selected = index === state.deliveryIdx;
+        btn.classList.toggle('text-amber-100', selected);
+        btn.classList.toggle('text-[#412e1d]', !selected);
+      });
+      const mode = DELIVERY_MODES[state.deliveryIdx];
+      document.getElementById('deliveryHintBadge').textContent = mode.hint;
+      document.getElementById('custLocInput').placeholder = mode.placeholder;
+      document.getElementById('deliveryFeeNote').hidden = mode.name !== 'Delivery';
+      const areaNote = (AREA_NOTES[mode.name] || '').trim();
+      document.getElementById('areaNoteText').textContent = areaNote;
+      document.getElementById('areaNote').hidden = !areaNote;
+
+      document.querySelectorAll('.pay-pill').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.pay === state.paymentName);
+      });
+
+      const qrPill = document.getElementById('qrReadyPill');
+      if (state.paymentName === 'Cash') {
+        qrPill.textContent = 'Cash on handover ✓';
+        qrPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      } else if (state.hasPaid) {
+        qrPill.textContent = 'Paid via ' + state.paymentName + ' ✓';
+        qrPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      } else {
+        qrPill.textContent = 'Tap to show QR';
+        qrPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900';
+      }
+    }
+
+    function cyclePhoto() {
+      state.pulseStrength = 1.2;
+      showDeckPhoto((state.photoIdx + 1) % PHOTOS.length);
+    }
+
+    // Cash: no QR popup and no screenshot; they pay when they get the cookies.
+    function chooseCash(option) {
+      state.paymentName = option.name;
+      state.hasPaid = true;
+      state.paymentPhoto = '';
+      document.getElementById('paymentPhotoBox').hidden = true;
+      state.pulseStrength = 1.2;
+      updateUI(false);
+      triggerSpring(document.getElementById('qrReadyPill'), 'animate-pop');
+    }
+
+    function openQrPopup(option) {
+      state.paymentName = option.name;
+      state.hasPaid = false;
+      state.pulseStrength = 1.5;
+      updateUI(false);
+
+      document.getElementById('qrPopupMethodBadge').textContent = option.name + ' QR';
+      document.getElementById('qrPopupAmount').textContent = 'Amount to Pay: ' + peso(orderTotal()) + ' (' + state.qty + (state.qty === 1 ? ' pc)' : ' pcs)');
+      document.getElementById('qrPopupAcct').textContent = option.accountLabel;
+
+      const qrBox = document.getElementById('qrImageBox');
+      qrBox.innerHTML = '';
+      const qrImage = document.createElement('img');
+      qrImage.alt = option.name + ' QR code';
+      qrImage.className = 'w-full h-full object-contain';
+      qrImage.src = option.qrImage;
+      qrImage.onerror = () => {
+        qrBox.innerHTML = '<p class="text-[11px] text-red-700 p-3">QR image "' + option.qrImage + '" not found. Put the real QR file next to this page.</p>';
+      };
+      qrBox.appendChild(qrImage);
+
+      document.getElementById('qrPopupOverlay').classList.remove('hidden');
+    }
+
+    function readOrder() {
+      return {
+        quantity: state.qty,
+        total: orderTotal(),
+        delivery: DELIVERY_MODES[state.deliveryIdx].name,
+        whereWhen: document.getElementById('custLocInput').value.trim(),
+        name: document.getElementById('custNameInput').value.trim(),
+        contact: document.getElementById('custContactInput').value.trim(),
+        payment: state.paymentName,
+        paymentPhoto: state.paymentPhoto
+      };
+    }
+
+    function orderAsText(order) {
+      const orderLabel = order.orderId ? `Order #${order.orderId} for ${order.bakeDay}: ` : '';
+      return `Hi! Euna's Munchies ${orderLabel}${order.quantity} × Scoopable Cookie (${peso(order.total)}). ` +
+        `${order.delivery}: ${order.whereWhen}. ${order.payment === 'Cash' ? 'Cash on handover' : 'Paid via ' + order.payment + ' (screenshot attached)'}. ` +
+        `Name: ${order.name} (${order.contact})`;
+    }
+
+    function showReceipt(order) {
+      const rows = [
+        ['Order #', order.orderId],
+        ['Bake day', order.bakeDay],
+        ['Expected', '1–2 days after bake day'],
+        ['Order', order.quantity + ' × Scoopable Cookie'],
+        ['Total', peso(order.total)],
+        [order.delivery, order.whereWhen],
+        ['Payment', order.payment === 'Cash' ? 'Cash · pay on handover' : order.payment + ' · screenshot attached'],
+        ['We\'ll message', order.contact]
+      ];
+      const box = document.getElementById('receiptSummaryBox');
+      box.innerHTML = '';
+      rows.forEach(([label, value]) => {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between gap-3';
+        const labelEl = document.createElement('span');
+        const valueEl = document.createElement('strong');
+        valueEl.className = 'text-right';
+        labelEl.textContent = label;
+        valueEl.textContent = value;
+        row.append(labelEl, valueEl);
+        box.appendChild(row);
+      });
+
+      const messengerBtn = document.getElementById('messengerBtn');
+      if (MESSENGER_PAGE) {
+        messengerBtn.href = 'https://m.me/' + encodeURIComponent(MESSENGER_PAGE) + '?text=' + encodeURIComponent(orderAsText(order));
+        messengerBtn.classList.remove('hidden');
+        messengerBtn.classList.add('block');
+      }
+
+      document.getElementById('submittedOverlay').classList.remove('hidden');
+    }
+
+    // Bake day + open/closed switch come from the top of the WEB ORDERS tab.
+    async function loadBakeDay() {
+      if (!ORDER_SCRIPT_URL) return;
+      try {
+        const settings = await fetch(ORDER_SCRIPT_URL).then(response => response.json());
+        state.bakeDay = settings.bakeDay;
+        state.ordersOpen = settings.open;
+        if (settings.open) {
+          setStatusBanner('Next bake day: <strong>' + escapeHtml(settings.bakeDay) + '</strong>. Delivery is usually 1–2 days after the bake day and may change. Wait for our reply message to confirm.');
+        } else {
+          showClosedState();
+        }
+      } catch (networkError) {
+        setStatusBanner('Wait for reply message for confirmation after submitting.');
+      }
+    }
+
+    function showClosedState() {
+      setStatusBanner('<strong>Orders are closed for now.</strong> Check back soon for the next bake day.');
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-50');
+    }
+
+    // Phone screenshots can be several MB; shrink to max 1280px JPEG before sending.
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = () => {
+          const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(image.naturalWidth * scale);
+          canvas.height = Math.round(image.naturalHeight * scale);
+          const context = canvas.getContext('2d');
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(objectUrl);
+          resolve(canvas.toDataURL('image/jpeg', 0.75));
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('Could not read that image'));
+        };
+        image.src = objectUrl;
+      });
+    }
+
+    async function handlePaymentPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const photoText = document.getElementById('paymentPhotoText');
+      const photoThumb = document.getElementById('paymentPhotoThumb');
+      const photoIcon = document.getElementById('paymentPhotoIcon') || document.querySelector('#paymentPhotoBox svg');
+      photoText.textContent = 'Preparing screenshot…';
+      try {
+        state.paymentPhoto = await compressImage(file);
+        photoThumb.src = state.paymentPhoto;
+        photoThumb.classList.remove('hidden');
+        if (photoIcon) photoIcon.classList.add('hidden');
+        photoText.textContent = 'Screenshot attached ✓ (tap to change)';
+        photoText.className = 'text-sm font-semibold text-emerald-800';
+        document.getElementById('formErrorText').textContent = '';
+      } catch (readError) {
+        state.paymentPhoto = '';
+        photoText.textContent = 'That image did not work. Please try another screenshot.';
+        photoText.className = 'text-sm font-semibold text-red-700';
+      }
+    }
+
+    function setStatusBanner(html) {
+      document.getElementById('statusBannerText').innerHTML = html;
+    }
+
+    function escapeHtml(text) {
+      const holder = document.createElement('span');
+      holder.textContent = text;
+      return holder.innerHTML;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!ORDER_SCRIPT_URL) document.getElementById('setupBanner').hidden = false;
+
+      renderPaymentButtons();
+      loadBakeDay();
+      document.getElementById('paymentPhotoInput').addEventListener('change', handlePaymentPhoto);
+      initWebGL2Background();
+      document.querySelectorAll('.tilt-card').forEach(attach3DTilt);
+      if (window.lucide) window.lucide.createIcons();
+      updateUI(false);
+
+
+      document.getElementById('photoDeckBtn').addEventListener('click', cyclePhoto);
+      document.getElementById('tapPhotoHint').addEventListener('click', cyclePhoto);
+
+      document.getElementById('qtyMinusBtn').addEventListener('click', () => {
+        state.qty = Math.max(1, state.qty - 1);
+        updateUI(true);
+      });
+      document.getElementById('qtyPlusBtn').addEventListener('click', () => {
+        state.qty = Math.min(99, state.qty + 1);
+        updateUI(true);
+      });
+      document.querySelectorAll('.qty-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.qty = parseInt(btn.dataset.qty, 10);
+          updateUI(true);
+        });
+      });
+
+      document.querySelectorAll('.del-seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.deliveryIdx = parseInt(btn.dataset.del, 10);
+          state.pulseStrength = 1.1;
+          updateUI(false);
+        });
+      });
+
+      document.getElementById('closeQrBtn').addEventListener('click', () => {
+        document.getElementById('qrPopupOverlay').classList.add('hidden');
+      });
+      document.getElementById('qrScannedDoneBtn').addEventListener('click', () => {
+        state.hasPaid = true;
+        state.pulseStrength = 1.6;
+        document.getElementById('qrPopupOverlay').classList.add('hidden');
+        document.getElementById('paymentPhotoBox').hidden = false;
+        updateUI(false);
+        triggerSpring(document.getElementById('qrReadyPill'), 'animate-pop');
+      });
+
+      const submitBtn = document.getElementById('submitBtn');
+      const errorText = document.getElementById('formErrorText');
+
+      submitBtn.addEventListener('click', async () => {
+        errorText.textContent = '';
+        const order = readOrder();
+
+        const missing = [];
+        if (!order.whereWhen) missing.push({ Pickup: 'pickup time', Delivery: 'delivery address', Meetup: 'meetup place and time' }[order.delivery]);
+        if (!order.name) missing.push('name');
+        if (!order.contact) missing.push('mobile or Messenger');
+        if (!order.payment || !state.hasPaid) missing.push('payment (choose one)');
+        else if (order.payment !== 'Cash' && !order.paymentPhoto) missing.push('payment screenshot');
+        if (missing.length) {
+          errorText.textContent = 'Please fill in: ' + missing.join(', ') + '.';
+          return;
+        }
+        if (!state.ordersOpen) {
+          errorText.textContent = 'Sorry, orders are closed right now. Please check again soon.';
+          return;
+        }
+        // Cloudflare Pages serves preview.html at /preview, so match both.
+        if (/\/preview(\.html)?$/.test(location.pathname)) {
+          errorText.textContent = 'Preview page: ordering is turned off here. Everything above checks out.';
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.firstElementChild.textContent = 'SENDING…';
+        state.pulseStrength = 2.4;
+
+        try {
+          const response = await fetch(ORDER_SCRIPT_URL, {
+            method: 'POST',
+            body: new URLSearchParams(order)
+          });
+          const result = await response.json();
+          if (result.ok) {
+            order.orderId = result.orderId;
+            order.bakeDay = result.bakeDay;
+            state.lastOrder = order;
+            showReceipt(order);
+            setStatusBanner(result.photoSaved === false
+              ? '<strong>Order sent!</strong> Your screenshot did not upload, so please send it to us in a message.'
+              : '<strong>Order sent!</strong> Please wait for our reply message.');
+          } else if (result.closed) {
+            state.ordersOpen = false;
+            showClosedState();
+            errorText.textContent = 'Sorry, orders are closed right now. Please check again soon.';
+          } else {
+            errorText.textContent = 'Your order was not saved. Please try again or message us directly.';
+          }
+        } catch (networkError) {
+          errorText.textContent = 'Could not send your order. Check your internet connection and try again.';
+        } finally {
+          submitBtn.disabled = !state.ordersOpen;
+          submitBtn.firstElementChild.textContent = 'SUBMIT';
+        }
+      });
+
+      document.getElementById('copySlipBtn').addEventListener('click', (event) => {
+        const button = event.currentTarget; // keep a reference; currentTarget is null inside setTimeout
+        const text = orderAsText(state.lastOrder || readOrder());
+        if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+        button.textContent = 'Copied! ✓';
+        setTimeout(() => { button.textContent = 'Copy Order'; }, 1500);
+      });
+
+      document.getElementById('resetOrderBtn').addEventListener('click', () => {
+        document.getElementById('submittedOverlay').classList.add('hidden');
+        triggerSpring(document.getElementById('statusBanner'), 'animate-pop');
+      });
+    });
+  </script>
+</body>
+</html>
