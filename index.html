@@ -344,6 +344,14 @@
           <span class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-[#24180e] font-bold" id="submitPriceBadge">₱99</span>
         </button>
 
+        <!-- Opens a Messenger chat without ordering. Shown only when MESSENGER_PAGE is set. -->
+        <div id="messageUsBox" hidden>
+          <a id="messageUsLink" target="_blank" rel="noopener" class="tactile-pill w-full py-2 rounded-xl border-2 border-[#0866ff]/40 bg-white text-[#0757d6] font-display font-bold text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Questions? Message us on Messenger</span>
+          </a>
+        </div>
+
         <!-- POP-UP QR OVERLAY (Inside Phone Frame) -->
         <div id="qrPopupOverlay" class="hidden absolute inset-0 z-30 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div class="modal-spring bg-[#fffdf9] w-full rounded-3xl p-4 border-4 border-[#412e1d] shadow-2xl text-center space-y-3">
@@ -389,6 +397,7 @@
             <a id="messengerBtn" target="_blank" rel="noopener" class="hidden tactile-btn w-full py-2.5 rounded-xl bg-[#0866ff] text-white font-display font-bold text-xs">
               Send Order on Messenger
             </a>
+            <p id="messengerHint" hidden class="text-[11px] text-stone-600 leading-snug">Tap Send in the chat. If the message box is empty, paste: your order is already copied.</p>
 
             <div class="grid grid-cols-2 gap-2 pt-1">
               <button id="copySlipBtn" type="button" class="tactile-pill py-2.5 rounded-xl border-2 border-[#412e1d] bg-white text-[#412e1d] font-display font-bold text-xs">
@@ -413,7 +422,7 @@
     // Paste the Apps Script "Web app" URL here (ends in /exec).
     const ORDER_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwuUa6wWAhAUjkokiWloLjmipUKW-ZHveT-8_SYhroWqo1U3jVOP-eizczvaiC8wUI8/exec";
 
-    // Facebook Page username (the part after facebook.com/). Leave "" to hide the Messenger button.
+    // Facebook Page username (the part after facebook.com/). Leave "" to hide the Messenger buttons.
     const MESSENGER_PAGE = "";
 
     // Put the real QR image files in the same folder as this page.
@@ -875,11 +884,29 @@
       };
     }
 
+    // One line per item in the order. When the menu grows, only this list needs to change.
+    function orderItemLines(order) {
+      return [`${order.quantity} × Scoopable Cookie`];
+    }
+
     function orderAsText(order) {
-      const orderLabel = order.orderId ? `Order #${order.orderId} for ${order.bakeDay}: ` : '';
-      return `Hi! Euna's Munchies ${orderLabel}${order.quantity} × Scoopable Cookie (${peso(order.total)}). ` +
-        `${order.delivery}: ${order.whereWhen}. ${order.payment === 'Cash' ? 'Cash on handover' : 'Paid via ' + order.payment + ' (screenshot attached)'}. ` +
-        `Name: ${order.name} (${order.contact})`;
+      const payment = order.payment === 'Cash' ? 'Cash on handover'
+        : order.payment + (order.photoSaved === false ? ' (I will send the screenshot here)' : ' (screenshot sent on the website)');
+      return [
+        "Hi Euna's Munchies! I'd like to order:",
+        ...orderItemLines(order).map(line => '• ' + line),
+        `Total: ${peso(order.total)}`,
+        order.orderId && `Order #: ${order.orderId}`,
+        order.bakeDay && `Bake day: ${order.bakeDay}`,
+        `${order.delivery}: ${order.whereWhen}`,
+        `Payment: ${payment}`,
+        `Name: ${order.name} (${order.contact})`
+      ].filter(Boolean).join('\n');
+    }
+
+    // Opens a chat with the Page. The text is only pre-filled: the customer still taps Send.
+    function messengerLink(text) {
+      return 'https://m.me/' + encodeURIComponent(MESSENGER_PAGE) + (text ? '?text=' + encodeURIComponent(text) : '');
     }
 
     function showReceipt(order) {
@@ -909,7 +936,8 @@
 
       const messengerBtn = document.getElementById('messengerBtn');
       if (MESSENGER_PAGE) {
-        messengerBtn.href = 'https://m.me/' + encodeURIComponent(MESSENGER_PAGE) + '?text=' + encodeURIComponent(orderAsText(order));
+        messengerBtn.href = messengerLink(orderAsText(order));
+        document.getElementById('messengerHint').hidden = true;
         messengerBtn.classList.remove('hidden');
         messengerBtn.classList.add('block');
       }
@@ -1003,6 +1031,10 @@
 
       renderPaymentButtons();
       loadBakeDay();
+      if (MESSENGER_PAGE) {
+        document.getElementById('messageUsLink').href = messengerLink();
+        document.getElementById('messageUsBox').hidden = false;
+      }
       document.getElementById('paymentPhotoInput').addEventListener('change', handlePaymentPhoto);
       initWebGL2Background();
       document.querySelectorAll('.tilt-card').forEach(attach3DTilt);
@@ -1088,6 +1120,7 @@
           if (result.ok) {
             order.orderId = result.orderId;
             order.bakeDay = result.bakeDay;
+            order.photoSaved = result.photoSaved;
             state.lastOrder = order;
             showReceipt(order);
             setStatusBanner(result.photoSaved === false
@@ -1114,6 +1147,14 @@
         if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
         button.textContent = 'Copied! ✓';
         setTimeout(() => { button.textContent = 'Copy Order'; }, 1500);
+      });
+
+      // Some devices open the chat without the pre-filled text, so copy the order as a backup.
+      document.getElementById('messengerBtn').addEventListener('click', () => {
+        if (!navigator.clipboard || !state.lastOrder) return;
+        navigator.clipboard.writeText(orderAsText(state.lastOrder))
+          .then(() => { document.getElementById('messengerHint').hidden = false; })
+          .catch(() => {});
       });
 
       document.getElementById('resetOrderBtn').addEventListener('click', () => {
