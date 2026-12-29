@@ -3,15 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Euna's Munchies — Scoopable Cookies ₱99/pc</title>
+  <title>Euna's Munchies test menu</title>
+  <meta name="claude:search" content="Test copy of a cookie order page with a menu of sample items. You pick items and quantities, choose delivery and payment, submit a pretend order, and see a sample of the Messenger message a customer would send. Nothing is sent anywhere. Dark brown page with a cream phone-shaped order card.">
   <meta name="description" content="Gooey chocolate chunk cookie in its own golden tray. Order for pickup, delivery or meetup." />
-  <!-- Link preview for Facebook / Messenger (check with Meta's Sharing Debugger after deploying) -->
-  <meta property="og:url" content="https://eunamunchies.pages.dev/" />
-  <meta property="og:title" content="Euna's Munchies — Scoopable Cookies ₱99/pc" />
-  <meta property="og:description" content="Gooey chocolate chunk cookie in its own golden tray. Order for pickup, delivery or meetup." />
-  <meta property="og:image" content="https://eunamunchies.pages.dev/og-image.jpg" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -123,6 +117,10 @@
       animation: modalSpring 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
 
+    /* Menu items */
+    .menu-card.is-picked { border-color: #b45309; box-shadow: 0 0 0 1px #b45309; }
+    .menu-minus:disabled { opacity: 0.35; }
+
     /* Sliding Segmented Control Pill */
     .segment-track {
       position: relative;
@@ -192,6 +190,18 @@
   <!-- BACKGROUND INTERACTIVE WEBGL2 SHADER CANVAS -->
   <canvas id="webglCanvas"></canvas>
 
+  <p class="relative z-20 bg-amber-400 text-[#24180e] text-sm font-semibold text-center px-4 py-2.5 m-0">Test page: the items and prices are samples, and orders and messages here are not sent anywhere.</p>
+
+  <!-- TEST PAGE: shown in place of opening Messenger -->
+  <div id="sampleChat" class="hidden fixed inset-0 z-50 bg-black/75 flex overflow-y-auto p-4" role="dialog" aria-modal="true" aria-labelledby="sampleChatTitle">
+    <div class="modal-spring m-auto max-w-[360px] w-full bg-white text-[#24180e] rounded-3xl p-4 shadow-2xl space-y-3">
+      <h2 id="sampleChatTitle" class="font-display text-base font-bold m-0">Sample Messenger chat</h2>
+      <p id="sampleChatNote" class="text-sm text-stone-600 leading-snug m-0"></p>
+      <p id="sampleChatText" class="ml-6 rounded-2xl rounded-br-md bg-[#0866ff] text-white text-sm leading-snug px-3.5 py-2.5 whitespace-pre-line break-words m-0"></p>
+      <button id="sampleChatClose" type="button" class="tactile-btn w-full py-3 rounded-xl bg-[#412e1d] text-amber-300 font-display font-bold text-sm">Close</button>
+    </div>
+  </div>
+
   <!-- ORDER CARD ONLY (matches the blueprint) -->
   <div class="relative z-10">
     <section id="orderSection" class="min-h-screen py-6 px-4 flex flex-col items-center justify-center">
@@ -220,44 +230,14 @@
           </button>
         </div>
 
-        <!-- 2. NUMBER OF ORDERS -->
-        <div class="bg-white rounded-2xl px-3.5 py-2.5 border-2 border-[#412e1d]/15 shadow-sm">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">1. Number of Orders</span>
-              <div class="font-display text-sm font-bold text-[#412e1d] flex items-center gap-1.5">
-                <span>Golden Tray</span>
-                <span class="text-xs font-normal text-stone-500">•</span>
-                <span id="liveSubtotalText" class="text-amber-700 font-bold">₱99</span>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <button id="qtyMinusBtn" type="button" class="tactile-btn w-9 h-9 rounded-xl bg-[#efe6d8] text-[#412e1d] font-display font-bold text-lg flex items-center justify-center border border-[#412e1d]/20" aria-label="Decrease orders">
-                −
-              </button>
-              <div id="qtyDisplayBox" class="w-11 h-9 rounded-xl bg-[#412e1d] text-amber-100 font-display font-bold text-lg flex items-center justify-center shadow-inner">
-                1
-              </div>
-              <button id="qtyPlusBtn" type="button" class="tactile-btn w-9 h-9 rounded-xl bg-amber-400 text-[#24180e] font-display font-bold text-lg flex items-center justify-center border border-[#412e1d]/20" aria-label="Increase orders">
-                +
-              </button>
-            </div>
+        <!-- 2. MENU -->
+        <div class="bg-white rounded-2xl px-3 py-2.5 border-2 border-[#412e1d]/15 shadow-sm">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">1. Choose Your Order</span>
+            <span id="liveSubtotalText" class="font-display text-sm font-bold text-amber-700">₱0</span>
           </div>
-
-          <div class="grid grid-cols-4 gap-1.5 mt-2">
-            <button type="button" data-qty="1" class="qty-chip tactile-pill is-active py-1 rounded-lg text-[11px] font-display font-bold border border-[#412e1d]/20 bg-[#f8f3ec]">
-              1 pc
-            </button>
-            <button type="button" data-qty="2" class="qty-chip tactile-pill py-1 rounded-lg text-[11px] font-display font-bold border border-[#412e1d]/20 bg-[#f8f3ec]">
-              2 pcs
-            </button>
-            <button type="button" data-qty="4" class="qty-chip tactile-pill py-1 rounded-lg text-[11px] font-display font-bold border border-[#412e1d]/20 bg-[#f8f3ec]">
-              4 pcs
-            </button>
-            <button type="button" data-qty="6" class="qty-chip tactile-pill py-1 rounded-lg text-[11px] font-display font-bold border border-[#412e1d]/20 bg-[#f8f3ec]">
-              6 pcs
-            </button>
+          <div id="menuGrid" class="grid grid-cols-2 gap-2 mt-2">
+            <!-- Filled from MENU in the script -->
           </div>
         </div>
 
@@ -341,12 +321,20 @@
         <!-- 6. SUBMIT BUTTON -->
         <button id="submitBtn" type="button" class="tactile-btn w-full py-3.5 rounded-2xl bg-[#412e1d] text-amber-300 font-display text-lg font-bold tracking-wider uppercase flex items-center justify-center gap-2">
           <span>SUBMIT</span>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-[#24180e] font-bold" id="submitPriceBadge">₱99</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-[#24180e] font-bold" id="submitPriceBadge">₱0</span>
         </button>
 
+        <!-- Opens a Messenger chat without ordering. Shown only when MESSENGER_PAGE is set. -->
+        <div id="messageUsBox" hidden>
+          <a id="messageUsLink" target="_blank" rel="noopener" class="tactile-pill w-full py-2 rounded-xl border-2 border-[#0866ff]/40 bg-white text-[#0757d6] font-display font-bold text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Questions? Message us on Messenger</span>
+          </a>
+        </div>
+
         <!-- POP-UP QR OVERLAY (Inside Phone Frame) -->
-        <div id="qrPopupOverlay" class="hidden absolute inset-0 z-30 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div class="modal-spring bg-[#fffdf9] w-full rounded-3xl p-4 border-4 border-[#412e1d] shadow-2xl text-center space-y-3">
+        <div id="qrPopupOverlay" class="hidden fixed inset-0 z-30 bg-black/70 backdrop-blur-xs flex overflow-y-auto p-4">
+          <div class="modal-spring m-auto max-w-[360px] bg-[#fffdf9] w-full rounded-3xl p-4 border-4 border-[#412e1d] shadow-2xl text-center space-y-3">
             <div class="flex items-center justify-between">
               <span id="qrPopupMethodBadge" class="px-2.5 py-0.5 rounded-full bg-amber-200 text-[#412e1d] font-display font-bold text-xs">
                 Payment QR
@@ -372,8 +360,8 @@
         </div>
 
         <!-- SUBMITTED ORDER OVERLAY -->
-        <div id="submittedOverlay" class="hidden absolute inset-0 z-30 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div class="modal-spring bg-[#fffdf9] w-full rounded-3xl p-5 border-4 border-[#412e1d] shadow-2xl text-center space-y-3">
+        <div id="submittedOverlay" class="hidden fixed inset-0 z-30 bg-black/75 backdrop-blur-xs flex overflow-y-auto p-4">
+          <div class="modal-spring m-auto max-w-[360px] bg-[#fffdf9] w-full rounded-3xl p-5 border-4 border-[#412e1d] shadow-2xl text-center space-y-3">
             <div class="w-14 h-14 rounded-2xl bg-amber-400 text-[#24180e] mx-auto flex items-center justify-center shadow-md">
               <i data-lucide="cookie" class="w-8 h-8"></i>
             </div>
@@ -389,6 +377,7 @@
             <a id="messengerBtn" target="_blank" rel="noopener" class="hidden tactile-btn w-full py-2.5 rounded-xl bg-[#0866ff] text-white font-display font-bold text-xs">
               Send Order on Messenger
             </a>
+            <p id="messengerHint" hidden class="text-[11px] text-stone-600 leading-snug">Tap Send in the chat. If the message box is empty, paste: your order is already copied.</p>
 
             <div class="grid grid-cols-2 gap-2 pt-1">
               <button id="copySlipBtn" type="button" class="tactile-pill py-2.5 rounded-xl border-2 border-[#412e1d] bg-white text-[#412e1d] font-display font-bold text-xs">
@@ -407,20 +396,63 @@
   </div>
 
   <script>
+    // TEST PAGE: stands in for the order script. Nothing leaves this page.
+    const SAMPLE_SETTINGS = {
+      open: true,
+      bakeDay: "Friday (sample)",
+      menu: [
+        { id: "scoopable-cookie-golden-tray", name: "Scoopable Cookie", detail: "Golden tray", price: 99, photo: "photos/3.jpg" },
+        { id: "sample-a", name: "Sample item A", detail: "Box of 3", price: 150, photo: "photos/4.jpg" },
+        { id: "sample-b", name: "Sample item B", detail: "Box of 6", price: 280, photo: "photos/5.jpg" },
+        { id: "sample-c", name: "Sample item C", detail: "1 pc", price: 60, photo: "" },
+        { id: "sample-d", name: "Sample item D", detail: "1 pc", price: 75, photo: "photos/6.jpg" }
+      ]
+    };
+    const fetch = async (url, options) => ({
+      json: async () => options && options.method === "POST"
+        ? { ok: true, orderId: "TEST-0001", bakeDay: SAMPLE_SETTINGS.bakeDay }
+        : SAMPLE_SETTINGS
+    });
+
+    // TEST PAGE: the Messenger buttons show the message here and open nothing.
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('#messengerBtn, #messageUsLink');
+      if (!link) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const isOrder = link.id === 'messengerBtn';
+      document.getElementById('sampleChatNote').textContent = isOrder
+        ? 'On the real site, Messenger opens with this message typed in. The customer taps Send.'
+        : 'On the real site, this opens an empty chat with the page, ready for a question.';
+      const text = document.getElementById('sampleChatText');
+      text.textContent = isOrder ? orderAsText(state.lastOrder) : '';
+      text.classList.toggle('hidden', !isOrder);
+      document.getElementById('sampleChat').classList.remove('hidden');
+      document.getElementById('sampleChatClose').focus();
+    }, true);
+    document.getElementById('sampleChatClose').addEventListener('click', () => {
+      document.getElementById('sampleChat').classList.add('hidden');
+    });
+
     // ===================== SETTINGS (edit these) =====================
-    const PRICE_PER_PIECE = 99;
+    // The menu is edited in the MENU tab of the order sheet, not here.
+    // This one item shows while the sheet is loading, or if it can't be reached.
+    const STARTING_MENU = [
+      { id: "scoopable-cookie-golden-tray", name: "Scoopable Cookie", detail: "Golden tray", price: 99, photo: "photos/3.jpg" }
+    ];
+    const MAX_PER_ITEM = 99;
 
     // Paste the Apps Script "Web app" URL here (ends in /exec).
-    const ORDER_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwuUa6wWAhAUjkokiWloLjmipUKW-ZHveT-8_SYhroWqo1U3jVOP-eizczvaiC8wUI8/exec";
+    const ORDER_SCRIPT_URL = "sample";
 
-    // Facebook Page username (the part after facebook.com/). Leave "" to hide the Messenger button.
-    const MESSENGER_PAGE = "";
+    // Facebook Page username (the part after facebook.com/). Leave "" to hide the Messenger buttons.
+    const MESSENGER_PAGE = "sample";
 
     // Put the real QR image files in the same folder as this page.
     const PAYMENT_OPTIONS = [
-      { name: "GCash",    qrImage: "qr-gcash.png",    accountLabel: "GCash · Samantha Clarisse R." },
-      { name: "MariBank", qrImage: "qr-maribank.png", accountLabel: "MariBank · Samantha Clarisse R." },
-      { name: "GoTyme",   qrImage: "qr-gotyme.png",   accountLabel: "GoTyme · Samantha Clarisse R." },
+      { name: "GCash",    qrImage: "qr-gcash.png",    accountLabel: "GCash · sample account" },
+      { name: "MariBank", qrImage: "qr-maribank.png", accountLabel: "MariBank · sample account" },
+      { name: "GoTyme",   qrImage: "qr-gotyme.png",   accountLabel: "GoTyme · sample account" },
       { name: "Cash",     cash: true }   // paid on pickup / delivery / meetup: no QR, no screenshot
     ];
 
@@ -461,7 +493,8 @@
 
     const state = {
       photoIdx: 0,
-      qty: 1,
+      menu: STARTING_MENU,
+      cart: {},           // item id -> how many
       deliveryIdx: 0,
       paymentName: "",
       hasPaid: false,
@@ -472,7 +505,10 @@
       lastOrder: null
     };
 
-    const orderTotal = () => state.qty * PRICE_PER_PIECE;
+    const cartLines = () => state.menu.filter(item => state.cart[item.id]).map(item => ({ item, qty: state.cart[item.id] }));
+    const orderCount = () => cartLines().reduce((sum, line) => sum + line.qty, 0);
+    const orderTotal = () => cartLines().reduce((sum, line) => sum + line.qty * line.item.price, 0);
+    const itemLabel = (item) => item.detail ? item.name + ' (' + item.detail + ')' : item.name;
     const peso = (amount) => "₱" + amount.toLocaleString("en-PH");
 
     // =========================================================================
@@ -772,23 +808,87 @@
       });
     }
 
-    function updateUI(animateQty = false) {
-      const qtyBox = document.getElementById('qtyDisplayBox');
+    function renderMenu() {
+      const grid = document.getElementById('menuGrid');
+      grid.innerHTML = '';
+      state.menu.forEach((item, index) => {
+        const wide = index === 0;   // first item on the menu gets the full-width card
+        const card = document.createElement('div');
+        card.dataset.item = item.id;
+        card.className = 'menu-card rounded-xl border border-[#412e1d]/20 bg-[#f8f3ec] overflow-hidden flex ' + (wide ? 'col-span-2' : 'flex-col');
+        card.innerHTML =
+          '<div class="menu-photo bg-[#e7ddd0] shrink-0 flex items-center justify-center ' + (wide ? 'w-28' : 'h-24') + '"></div>' +
+          '<div class="p-2 flex flex-col flex-1 min-w-0">' +
+            '<div class="menu-name break-words font-display text-sm font-bold leading-tight"></div>' +
+            '<div class="menu-detail text-[11px] text-stone-600 leading-snug mb-1.5"></div>' +
+            '<div class="flex mt-auto ' + (wide ? 'flex-wrap items-center justify-between gap-1' : 'flex-col gap-1') + '">' +
+              '<span class="menu-price font-display text-sm font-bold text-amber-700"></span>' +
+              '<div class="flex items-center justify-between gap-0.5 ' + (wide ? 'w-24' : '') + '">' +
+                '<button type="button" class="menu-minus tactile-pill w-8 h-8 rounded-lg bg-[#efe6d8] font-display font-bold text-lg leading-none border border-[#412e1d]/20">−</button>' +
+                '<span class="menu-qty min-w-4 flex-1 text-center font-display text-sm font-bold" aria-live="polite"></span>' +
+                '<button type="button" class="menu-plus tactile-pill w-8 h-8 rounded-lg bg-amber-400 text-[#24180e] font-display font-bold text-lg leading-none border border-[#412e1d]/20">+</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        const photoBox = card.querySelector('.menu-photo');
+        if (item.photo) {
+          const photo = document.createElement('img');
+          photo.src = item.photo;
+          photo.alt = itemLabel(item);
+          photo.loading = 'lazy';
+          photo.className = 'w-full h-full object-cover';
+          if (wide) photoBox.classList.add('relative');
+          if (wide) photo.classList.add('absolute', 'inset-0');
+          photoBox.appendChild(photo);
+        } else {
+          photoBox.innerHTML = '<span class="text-[11px] font-semibold text-stone-500">Photo soon</span>';
+        }
+        card.querySelector('.menu-name').textContent = item.name;
+        card.querySelector('.menu-detail').textContent = item.detail;
+        card.querySelector('.menu-price').textContent = peso(item.price);
+        const minusBtn = card.querySelector('.menu-minus');
+        const plusBtn = card.querySelector('.menu-plus');
+        minusBtn.setAttribute('aria-label', 'Remove one ' + itemLabel(item));
+        plusBtn.setAttribute('aria-label', 'Add one ' + itemLabel(item));
+        minusBtn.addEventListener('click', () => changeQty(item, -1));
+        plusBtn.addEventListener('click', () => changeQty(item, 1));
+        grid.appendChild(card);
+      });
+    }
+
+    function changeQty(item, change) {
+      state.cart[item.id] = Math.min(MAX_PER_ITEM, Math.max(0, (state.cart[item.id] || 0) + change));
+      state.pulseStrength = 1.4;
+      updateUI();
+      triggerSpring(document.querySelector('[data-item="' + item.id + '"] .menu-qty'));
+      triggerSpring(document.getElementById('submitPriceBadge'));
+    }
+
+    // Swap in the menu from the sheet, keeping whatever the customer already picked.
+    function useMenu(menu) {
+      state.menu = menu;
+      Object.keys(state.cart).forEach((id) => {
+        if (!menu.some(item => item.id === id)) delete state.cart[id];
+      });
+      renderMenu();
+      updateUI();
+    }
+
+    function updateUI() {
       const submitBadge = document.getElementById('submitPriceBadge');
 
-      qtyBox.textContent = state.qty;
       document.getElementById('liveSubtotalText').textContent = peso(orderTotal());
       submitBadge.textContent = peso(orderTotal());
-      document.getElementById('priceTagPill').textContent = peso(PRICE_PER_PIECE) + '/pc';
+      // The header is about the cookie, so its price tag follows the cookie's price in the sheet
+      const cookie = state.menu.find(item => item.id === STARTING_MENU[0].id);
+      document.getElementById('priceTagPill').classList.toggle('hidden', !cookie);
+      if (cookie) document.getElementById('priceTagPill').textContent = peso(cookie.price) + '/pc';
 
-      if (animateQty) {
-        state.pulseStrength = 1.4;
-        triggerSpring(qtyBox, 'animate-pop');
-        triggerSpring(submitBadge, 'animate-pop');
-      }
-
-      document.querySelectorAll('.qty-chip').forEach(btn => {
-        btn.classList.toggle('is-active', parseInt(btn.dataset.qty, 10) === state.qty);
+      document.querySelectorAll('.menu-card').forEach(card => {
+        const qty = state.cart[card.dataset.item] || 0;
+        card.querySelector('.menu-qty').textContent = qty;
+        card.querySelector('.menu-minus').disabled = qty === 0;
+        card.classList.toggle('is-picked', qty > 0);
       });
 
       document.getElementById('deliveryGlider').style.transform = `translateX(${state.deliveryIdx * 100}%)`;
@@ -834,7 +934,7 @@
       state.paymentPhoto = '';
       document.getElementById('paymentPhotoBox').hidden = true;
       state.pulseStrength = 1.2;
-      updateUI(false);
+      updateUI();
       triggerSpring(document.getElementById('qrReadyPill'), 'animate-pop');
     }
 
@@ -842,10 +942,10 @@
       state.paymentName = option.name;
       state.hasPaid = false;
       state.pulseStrength = 1.5;
-      updateUI(false);
+      updateUI();
 
       document.getElementById('qrPopupMethodBadge').textContent = option.name + ' QR';
-      document.getElementById('qrPopupAmount').textContent = 'Amount to Pay: ' + peso(orderTotal()) + ' (' + state.qty + (state.qty === 1 ? ' pc)' : ' pcs)');
+      document.getElementById('qrPopupAmount').textContent = 'Amount to Pay: ' + peso(orderTotal());
       document.getElementById('qrPopupAcct').textContent = option.accountLabel;
 
       const qrBox = document.getElementById('qrImageBox');
@@ -864,7 +964,9 @@
 
     function readOrder() {
       return {
-        quantity: state.qty,
+        quantity: orderCount(),
+        items: cartLines().map(({ item, qty }) => item.id + ':' + qty).join(','),   // what the script reads
+        itemTexts: cartLines().map(({ item, qty }) => qty + ' × ' + itemLabel(item)),       // what people read
         total: orderTotal(),
         delivery: DELIVERY_MODES[state.deliveryIdx].name,
         whereWhen: document.getElementById('custLocInput').value.trim(),
@@ -875,11 +977,29 @@
       };
     }
 
+    // One line per item in the order, e.g. "2 × Scoopable Cookie (Golden tray)"
+    function orderItemLines(order) {
+      return order.itemTexts;
+    }
+
     function orderAsText(order) {
-      const orderLabel = order.orderId ? `Order #${order.orderId} for ${order.bakeDay}: ` : '';
-      return `Hi! Euna's Munchies ${orderLabel}${order.quantity} × Scoopable Cookie (${peso(order.total)}). ` +
-        `${order.delivery}: ${order.whereWhen}. ${order.payment === 'Cash' ? 'Cash on handover' : 'Paid via ' + order.payment + ' (screenshot attached)'}. ` +
-        `Name: ${order.name} (${order.contact})`;
+      const payment = order.payment === 'Cash' ? 'Cash on handover'
+        : order.payment + (order.photoSaved === false ? ' (I will send the screenshot here)' : ' (screenshot sent on the website)');
+      return [
+        "Hi Euna's Munchies! I'd like to order:",
+        ...orderItemLines(order).map(line => '• ' + line),
+        `Total: ${peso(order.total)}`,
+        order.orderId && `Order #: ${order.orderId}`,
+        order.bakeDay && `Bake day: ${order.bakeDay}`,
+        `${order.delivery}: ${order.whereWhen}`,
+        `Payment: ${payment}`,
+        `Name: ${order.name} (${order.contact})`
+      ].filter(Boolean).join('\n');
+    }
+
+    // Opens a chat with the Page. The text is only pre-filled: the customer still taps Send.
+    function messengerLink(text) {
+      return '#';   // TEST PAGE: opens no real account
     }
 
     function showReceipt(order) {
@@ -887,7 +1007,7 @@
         ['Order #', order.orderId],
         ['Bake day', order.bakeDay],
         ['Expected', '1–2 days after bake day'],
-        ['Order', order.quantity + ' × Scoopable Cookie'],
+        ...orderItemLines(order).map((text, index) => [index === 0 ? 'Order' : '', text]),
         ['Total', peso(order.total)],
         [order.delivery, order.whereWhen],
         ['Payment', order.payment === 'Cash' ? 'Cash · pay on handover' : order.payment + ' · screenshot attached'],
@@ -909,7 +1029,8 @@
 
       const messengerBtn = document.getElementById('messengerBtn');
       if (MESSENGER_PAGE) {
-        messengerBtn.href = 'https://m.me/' + encodeURIComponent(MESSENGER_PAGE) + '?text=' + encodeURIComponent(orderAsText(order));
+        messengerBtn.href = messengerLink(orderAsText(order));
+        document.getElementById('messengerHint').hidden = true;
         messengerBtn.classList.remove('hidden');
         messengerBtn.classList.add('block');
       }
@@ -924,6 +1045,7 @@
         const settings = await fetch(ORDER_SCRIPT_URL).then(response => response.json());
         state.bakeDay = settings.bakeDay;
         state.ordersOpen = settings.open;
+        if (settings.menu && settings.menu.length) useMenu(settings.menu);
         if (settings.open) {
           setStatusBanner('Next bake day: <strong>' + escapeHtml(settings.bakeDay) + '</strong>. Delivery is usually 1–2 days after the bake day and may change. Wait for our reply message to confirm.');
         } else {
@@ -1001,38 +1123,28 @@
     window.addEventListener('DOMContentLoaded', () => {
       if (!ORDER_SCRIPT_URL) document.getElementById('setupBanner').hidden = false;
 
+      renderMenu();
       renderPaymentButtons();
       loadBakeDay();
+      if (MESSENGER_PAGE) {
+        document.getElementById('messageUsLink').href = messengerLink();
+        document.getElementById('messageUsBox').hidden = false;
+      }
       document.getElementById('paymentPhotoInput').addEventListener('change', handlePaymentPhoto);
       initWebGL2Background();
       document.querySelectorAll('.tilt-card').forEach(attach3DTilt);
       if (window.lucide) window.lucide.createIcons();
-      updateUI(false);
+      updateUI();
 
 
       document.getElementById('photoDeckBtn').addEventListener('click', cyclePhoto);
       document.getElementById('tapPhotoHint').addEventListener('click', cyclePhoto);
 
-      document.getElementById('qtyMinusBtn').addEventListener('click', () => {
-        state.qty = Math.max(1, state.qty - 1);
-        updateUI(true);
-      });
-      document.getElementById('qtyPlusBtn').addEventListener('click', () => {
-        state.qty = Math.min(99, state.qty + 1);
-        updateUI(true);
-      });
-      document.querySelectorAll('.qty-chip').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.qty = parseInt(btn.dataset.qty, 10);
-          updateUI(true);
-        });
-      });
-
       document.querySelectorAll('.del-seg-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.deliveryIdx = parseInt(btn.dataset.del, 10);
           state.pulseStrength = 1.1;
-          updateUI(false);
+          updateUI();
         });
       });
 
@@ -1044,7 +1156,7 @@
         state.pulseStrength = 1.6;
         document.getElementById('qrPopupOverlay').classList.add('hidden');
         document.getElementById('paymentPhotoBox').hidden = false;
-        updateUI(false);
+        updateUI();
         triggerSpring(document.getElementById('qrReadyPill'), 'animate-pop');
       });
 
@@ -1055,6 +1167,10 @@
         errorText.textContent = '';
         const order = readOrder();
 
+        if (!order.items) {
+          errorText.textContent = 'Please choose at least one item from the menu.';
+          return;
+        }
         const missing = [];
         if (!order.whereWhen) missing.push({ Pickup: 'pickup time', Delivery: 'delivery address', Meetup: 'meetup place and time' }[order.delivery]);
         if (!order.name) missing.push('name');
@@ -1088,6 +1204,7 @@
           if (result.ok) {
             order.orderId = result.orderId;
             order.bakeDay = result.bakeDay;
+            order.photoSaved = result.photoSaved;
             state.lastOrder = order;
             showReceipt(order);
             setStatusBanner(result.photoSaved === false
@@ -1097,6 +1214,8 @@
             state.ordersOpen = false;
             showClosedState();
             errorText.textContent = 'Sorry, orders are closed right now. Please check again soon.';
+          } else if (result.menuChanged) {
+            errorText.textContent = 'The menu or a price just changed. Please refresh the page and check your order again.';
           } else {
             errorText.textContent = 'Your order was not saved. Please try again or message us directly.';
           }
@@ -1114,6 +1233,14 @@
         if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
         button.textContent = 'Copied! ✓';
         setTimeout(() => { button.textContent = 'Copy Order'; }, 1500);
+      });
+
+      // Some devices open the chat without the pre-filled text, so copy the order as a backup.
+      document.getElementById('messengerBtn').addEventListener('click', () => {
+        if (!navigator.clipboard || !state.lastOrder) return;
+        navigator.clipboard.writeText(orderAsText(state.lastOrder))
+          .then(() => { document.getElementById('messengerHint').hidden = false; })
+          .catch(() => {});
       });
 
       document.getElementById('resetOrderBtn').addEventListener('click', () => {
