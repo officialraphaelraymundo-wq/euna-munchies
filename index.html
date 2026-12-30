@@ -223,13 +223,17 @@
               <linearGradient id="foilFloor" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0" stop-color="#6f4d06" /><stop offset=".5" stop-color="#a97a0d" /><stop offset=".62" stop-color="#c99a22" /><stop offset="1" stop-color="#7d5907" />
               </linearGradient>
+              <pattern id="gooey" width="700" height="700" patternUnits="userSpaceOnUse">
+                <image href="photos/tray.webp" x="-430" y="-420" width="1750" height="1750" />
+                <rect width="700" height="700" fill="#5a2a0c" opacity=".42" />
+              </pattern>
               <clipPath id="cookieArea"><path d="M300 158 L770 148 Q862 200 862 330 L880 690 Q850 840 770 872 L330 886 Q190 860 160 760 L146 420 Q150 215 300 158Z" /></clipPath>
               <mask id="eaten" maskUnits="userSpaceOnUse" x="0" y="0" width="1004" height="1004"><rect width="1004" height="1004" fill="#fff" /><g id="holes" clip-path="url(#cookieArea)" fill="#000"></g></mask>
             </defs>
             <g clip-path="url(#cookieArea)">
-              <image href="photos/tray.webp" x="-420" y="-380" width="1800" height="1800" />
-              <rect width="1004" height="1004" fill="#4a2209" opacity=".55" />
-              <g id="shade" fill="#241003" opacity=".6"></g>
+              <rect width="1004" height="1004" fill="#3a1a08" />
+              <g id="shade" fill="#2c1306"></g>
+              <g id="inside" fill="url(#gooey)"></g>
               <g id="floor" fill="url(#foilFloor)"></g>
               <g id="leftovers"></g>
             </g>
@@ -415,8 +419,8 @@
 
     // =========================================================================
     // 1. THE SCOOPABLE COOKIE
-    // Each scoop cuts a hole in the cookie photo. Behind it sit the crumbly inside
-    // of the cookie and the gold floor of the tray.
+    // Each scoop cuts a hole in the cookie photo. Behind it sits the gooey inside
+    // of the cookie, and the gold floor of the tray after the last scoop.
     // =========================================================================
     const SCOOPS_TO_FINISH = 9;
     const NOTE_START = 'Tap the cookie to take a scoop';
@@ -460,7 +464,7 @@
 
     function scoopAt(x, y) {
       if (scoopCount >= SCOOPS_TO_FINISH) {           // empty tray: a tap brings a new cookie
-        ['holes', 'shade', 'floor', 'leftovers'].forEach(id => { $(id).innerHTML = ''; });
+        ['holes', 'shade', 'inside', 'floor', 'leftovers'].forEach(id => { $(id).innerHTML = ''; });
         scoopCount = 0;
         $('scoopNote').textContent = NOTE_START;
         return;
@@ -469,15 +473,17 @@
       const last = scoopCount === SCOOPS_TO_FINISH;
       const radius = last ? 900 : 150;
       svgPath(blob(x, y, radius, 0.16), $('holes'));
-      svgPath(blob(x, y + 8, radius - 24, 0.12), $('shade'));
-      svgPath(blob(x + 5, y + 24, radius - 42, 0.2), $('floor'));
+      // Dark at the top edge and lighter below, so the hole looks deep and gooey
+      svgPath(blob(x, y, radius, 0.1), $('shade'));
+      svgPath(blob(x + 4, y + 26, radius - 24, 0.14), $('inside'));
+      if (last) svgPath(blob(x, y, radius, 0.1), $('floor'));   // the gold tray shows only once it's empty
       for (let i = 0; i < 5; i++) {
         svgPath(blob(x + (Math.random() - 0.5) * 210, y + (Math.random() - 0.5) * 210, 6 + Math.random() * 11, 0.5), $('leftovers'), i % 2 ? '#7c4317' : '#3d2010');
       }
       flyCrumbs(x / 10.04, y / 10.04);
       replay($('tray'), 'wobble');
       if (last) $('scoopNote').textContent = 'All gone! Tap the tray for another';
-      else if (scoopCount === 2) $('scoopNote').textContent = 'Keep going';
+      else if (scoopCount === 1) $('scoopNote').textContent = 'Keep going';
     }
 
     function setUpTray() {
@@ -492,13 +498,6 @@
         }
         scoopAt(x, y);
       });
-      // One scoop is already missing, so it's clear what the tray does
-      scoopCount = 1;
-      svgPath(blob(716, 700, 150, 0.16), $('holes'));
-      svgPath(blob(716, 708, 126, 0.12), $('shade'));
-      svgPath(blob(721, 724, 108, 0.2), $('floor'));
-      [[640, 640, 12], [770, 770, 9], [700, 790, 15], [765, 660, 8]].forEach(([x, y, r], i) => svgPath(blob(x, y, r, 0.5), $('leftovers'), i % 2 ? '#7c4317' : '#3d2010'));
-
       $('burstShape').setAttribute('points', Array.from({ length: 24 }, (_, i) => {
         const angle = i / 24 * Math.PI * 2, r = i % 2 ? 36 : 49;
         return (Math.cos(angle) * r).toFixed(1) + ',' + (Math.sin(angle) * r).toFixed(1);
