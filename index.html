@@ -111,7 +111,16 @@
     .menu-card { display: grid; grid-template-columns: 116px minmax(0, 1fr); background: var(--milk); color: var(--cocoa); border-radius: 20px; overflow: clip; border: 4px solid var(--milk); transition: border-color .15s; }
     .menu-card.is-picked { border-color: var(--accent); }
     .menu-photo { position: relative; background: var(--dough); display: grid; place-items: center; font-size: 14px; min-height: 132px; }
-    .menu-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .menu-photo > * { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; }
+    .menu-photo > .is-shown { opacity: 1; }
+    .menu-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .menu-photo span { display: grid; place-items: center; }
+    /* An item with sizes: big photo on top, a button per size under it */
+    .menu-card.has-sizes { grid-template-columns: minmax(0, 1fr); }
+    .has-sizes .menu-photo { aspect-ratio: 4 / 3; }
+    .sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; }
+    .sizes button { min-height: 48px; border-radius: 13px; border: 2px solid rgba(65,46,29,.25); background: #fff; font-weight: 800; padding: 6px; }
+    .sizes button.is-active { background: var(--cocoa); border-color: var(--cocoa); color: var(--milk); }
     .menu-info { padding: 14px; display: flex; flex-direction: column; }
     .menu-name { font-weight: 800; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
     .menu-detail { color: #6d563f; font-size: 15px; }
@@ -196,7 +205,7 @@
       .bar .btn { width: 100%; }
       .bar.away { transform: translateY(110%); visibility: hidden; }
     }
-    @media (max-width: 350px) { .menu-card { grid-template-columns: 84px minmax(0, 1fr); } }
+    @media (max-width: 350px) { .menu-card:not(.has-sizes) { grid-template-columns: 84px minmax(0, 1fr); } }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -403,6 +412,7 @@
     const state = {
       menu: STARTING_MENU,
       cart: {},           // item id -> how many
+      shownSize: {},      // item name -> id of the size showing on its card
       deliveryIdx: 0,
       paymentName: "",
       hasPaid: false,
@@ -545,42 +555,79 @@
       });
     }
 
+    // Menu rows with the same name are sizes of one item: they share a card, with a button per size.
+    function menuGroups() {
+      const groups = new Map();
+      state.menu.forEach(item => groups.set(item.name, [...(groups.get(item.name) || []), item]));
+      return [...groups.values()];
+    }
+
+    // The size showing on a card (the first one until the customer taps another)
+    const shownItem = (items) => items.find(item => item.id === state.shownSize[items[0].name]) || items[0];
+
     function renderMenu() {
       const grid = $('menuGrid');
       grid.innerHTML = '';
-      state.menu.forEach((item) => {
+      menuGroups().forEach((items) => {
+        const hasSizes = items.length > 1;
         const card = document.createElement('div');
-        card.dataset.item = item.id;
-        card.className = 'menu-card';
+        card.className = 'menu-card' + (hasSizes ? ' has-sizes' : '');
         card.innerHTML =
           '<div class="menu-photo"></div>' +
           '<div class="menu-info">' +
             '<div class="menu-name"></div><div class="menu-detail"></div>' +
+            '<div class="sizes" role="group" aria-label="Size"></div>' +
             '<div class="menu-buy"><span class="menu-price"></span>' +
               '<div class="counter"><button type="button" class="menu-minus">−</button>' +
               '<span class="menu-qty" aria-live="polite"></span>' +
               '<button type="button" class="menu-plus">+</button></div>' +
             '</div>' +
           '</div>';
-        const photoBox = card.querySelector('.menu-photo');
-        if (item.photo) {
-          const photo = document.createElement('img');
-          photo.src = item.photo;
-          photo.alt = '';
-          photo.loading = 'lazy';
-          photoBox.appendChild(photo);
-        } else {
-          photoBox.textContent = 'Photo soon';
-        }
-        card.querySelector('.menu-name').textContent = item.name;
-        card.querySelector('.menu-detail').textContent = item.detail || '';
-        card.querySelector('.menu-price').textContent = peso(item.price);
-        const minusBtn = card.querySelector('.menu-minus');
-        const plusBtn = card.querySelector('.menu-plus');
-        minusBtn.setAttribute('aria-label', 'Remove one ' + itemLabel(item));
-        plusBtn.setAttribute('aria-label', 'Add one ' + itemLabel(item));
-        minusBtn.addEventListener('click', () => changeQty(item, -1));
-        plusBtn.addEventListener('click', () => changeQty(item, 1));
+        const find = (selector) => card.querySelector(selector);
+
+        items.forEach((item) => {
+          const photo = document.createElement(item.photo ? 'img' : 'span');
+          if (item.photo) {
+            photo.src = item.photo;
+            photo.alt = hasSizes ? itemLabel(item) : '';
+          } else {
+            photo.textContent = 'Photo soon';
+          }
+          photo.dataset.item = item.id;
+          find('.menu-photo').appendChild(photo);
+
+          if (!hasSizes) return;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.item = item.id;
+          button.addEventListener('click', () => { state.shownSize[item.name] = item.id; updateUI(); });
+          find('.sizes').appendChild(button);
+        });
+
+        find('.sizes').hidden = !hasSizes;
+        find('.menu-name').textContent = items[0].name;
+        find('.menu-detail').textContent = hasSizes ? '' : items[0].detail || '';
+        find('.menu-minus').addEventListener('click', () => changeQty(shownItem(items), -1));
+        find('.menu-plus').addEventListener('click', () => changeQty(shownItem(items), 1));
+        card.update = () => {
+          const shown = shownItem(items);
+          const qty = state.cart[shown.id] || 0;
+          card.querySelectorAll('.menu-photo > *').forEach(photo => {
+            photo.classList.toggle('is-shown', photo.dataset.item === shown.id);
+            photo.setAttribute('aria-hidden', photo.dataset.item !== shown.id);
+          });
+          card.querySelectorAll('.sizes button').forEach((button, index) => {
+            const count = state.cart[items[index].id];
+            button.textContent = (items[index].detail || items[index].name) + (count ? ' (' + count + ')' : '');
+            setActive(button, items[index] === shown);
+          });
+          find('.menu-price').textContent = peso(shown.price);
+          find('.menu-qty').textContent = qty;
+          find('.menu-minus').disabled = qty === 0;
+          find('.menu-minus').setAttribute('aria-label', 'Remove one ' + itemLabel(shown));
+          find('.menu-plus').setAttribute('aria-label', 'Add one ' + itemLabel(shown));
+          card.classList.toggle('is-picked', items.some(item => state.cart[item.id]));
+        };
         grid.appendChild(card);
       });
     }
@@ -612,12 +659,7 @@
       const onePrice = new Set(prices).size === 1;
       $('priceTagUnit').textContent = onePrice ? 'each' : 'and up';
 
-      document.querySelectorAll('.menu-card').forEach(card => {
-        const qty = state.cart[card.dataset.item] || 0;
-        card.querySelector('.menu-qty').textContent = qty;
-        card.querySelector('.menu-minus').disabled = qty === 0;
-        card.classList.toggle('is-picked', qty > 0);
-      });
+      document.querySelectorAll('.menu-card').forEach(card => card.update());
 
       document.querySelectorAll('.del-seg-btn').forEach((btn, index) => setActive(btn, index === state.deliveryIdx));
       const mode = DELIVERY_MODES[state.deliveryIdx];
