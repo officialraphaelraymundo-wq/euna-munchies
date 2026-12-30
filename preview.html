@@ -44,14 +44,18 @@
       font-family: 'Syne', 'Fredoka', sans-serif;
     }
 
-    /* Fixed Interactive WebGL2 Canvas */
-    #webglCanvas {
+    /* Page background, fixed behind the order card */
+    #pageBackground {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
       z-index: 0;
       pointer-events: none;
+      background-color: #f8f1e7;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
+        linear-gradient(90deg, rgba(176, 22, 34, 0.62) 50%, transparent 50%),
+        linear-gradient(rgba(176, 22, 34, 0.62) 50%, transparent 50%);
+      background-size: auto, 40px 40px, 40px 40px;
     }
 
     /* Kinetic Scroll Elements */
@@ -189,15 +193,15 @@
     Setup needed: orders are not being saved yet. Add the Apps Script URL in the SETTINGS section of the script.
   </div>
 
-  <!-- BACKGROUND INTERACTIVE WEBGL2 SHADER CANVAS -->
-  <canvas id="webglCanvas"></canvas>
+  <!-- PAGE BACKGROUND (styled by #pageBackground above) -->
+  <div id="pageBackground" aria-hidden="true"></div>
 
   <!-- ORDER CARD ONLY (matches the blueprint) -->
   <div class="relative z-10">
     <section id="orderSection" class="min-h-screen py-6 px-4 flex flex-col items-center justify-center">
 
       <!-- THE TACTILE PHONE CARD (Fits in one screen on phone, zero clutter) -->
-      <div class="w-full max-w-[395px] bg-[#f5efe6] text-[#412e1d] rounded-[34px] border-[5px] border-[#412e1d] shadow-[0_25px_70px_rgba(0,0,0,0.75)] flex flex-col justify-between p-4 space-y-3 relative overflow-hidden">
+      <div class="w-full max-w-[395px] bg-[#f5efe6] text-[#412e1d] rounded-[34px] border-[5px] border-[#412e1d] shadow-[0_14px_34px_rgba(40,15,5,0.35)] flex flex-col justify-between p-4 space-y-3 relative overflow-hidden">
 
         <!-- 1. LOGO + SUBTITLE ABOUT PRODUCT, PHOTO DECK CENTERED BELOW -->
         <div class="bg-[#412e1d] text-[#f5efe6] rounded-2xl p-3 pt-4 shadow-md relative flex flex-col items-center text-center gap-1">
@@ -474,248 +478,6 @@
 
     const orderTotal = () => state.qty * PRICE_PER_PIECE;
     const peso = (amount) => "₱" + amount.toLocaleString("en-PH");
-
-    // =========================================================================
-    // 1. WEBGL BACKGROUND (rendered at reduced resolution to spare phone batteries)
-    // =========================================================================
-    function initWebGL2Background() {
-      const canvas = document.getElementById('webglCanvas');
-      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-
-      // The background is a soft blur of colour, so half resolution looks the same
-      // but costs the phone's GPU about a quarter of the work.
-      const RENDER_SCALE = 0.5;
-
-      function resize() {
-        canvas.width = Math.max(1, Math.floor(window.innerWidth * RENDER_SCALE));
-        canvas.height = Math.max(1, Math.floor(window.innerHeight * RENDER_SCALE));
-        if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
-      }
-      window.addEventListener('resize', resize);
-      resize();
-
-      if (!gl) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          const grad = ctx.createRadialGradient(canvas.width * 0.5, canvas.height * 0.4, 10, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.8);
-          grad.addColorStop(0, '#5a3d24');
-          grad.addColorStop(0.5, '#3b2818');
-          grad.addColorStop(1, '#1b1109');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-        return;
-      }
-
-      const isWebGL2 = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext);
-
-      const vsSource = isWebGL2 ? `#version 300 es
-        in vec2 a_pos;
-        out vec2 v_uv;
-        void main() {
-          v_uv = a_pos * 0.5 + 0.5;
-          gl_Position = vec4(a_pos, 0.0, 1.0);
-        }
-      ` : `
-        attribute vec2 a_pos;
-        varying vec2 v_uv;
-        void main() {
-          v_uv = a_pos * 0.5 + 0.5;
-          gl_Position = vec4(a_pos, 0.0, 1.0);
-        }
-      `;
-
-      const fsBody = `
-        uniform vec2 u_res;
-        uniform float u_time;
-        uniform vec2 u_mouse;
-        uniform float u_scroll;
-        uniform float u_vel;
-        uniform float u_pulse;
-
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-        }
-        float noise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-            u.y
-          );
-        }
-        float fbm(vec2 p) {
-          float v = 0.0;
-          float a = 0.5;
-          mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
-          for (int i = 0; i < 4; i++) {
-            v += a * noise(p);
-            p = rot * p * 2.05;
-            a *= 0.5;
-          }
-          return v;
-        }
-
-        vec4 computeColor(vec2 uv) {
-          vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
-          vec2 p = (uv - 0.5) * aspect;
-          vec2 m = (u_mouse - 0.5) * aspect;
-
-          float dMouse = length(p - m);
-          float ripple = sin(dMouse * 18.0 - u_time * 5.0) * exp(-dMouse * 4.5) * (0.04 + u_pulse * 0.09);
-
-          vec2 flow = p * 2.4 + vec2(0.0, u_scroll * 1.8) + ripple;
-          flow.x += u_vel * 0.15 * sin(uv.y * 8.0 + u_time);
-
-          float q = fbm(flow + u_time * 0.18);
-          float r = fbm(flow + q * 1.8 - u_time * 0.12);
-          float molten = fbm(flow + r * 2.2);
-
-          vec3 espresso = vec3(0.11, 0.07, 0.04);
-          vec3 choco = vec3(0.255, 0.18, 0.114);
-          vec3 caramel = vec3(0.62, 0.39, 0.16);
-          vec3 gold = vec3(0.96, 0.69, 0.15);
-
-          vec3 col = mix(espresso, choco, smoothstep(0.15, 0.65, molten));
-          col = mix(col, caramel, smoothstep(0.45, 0.82, r));
-
-          float spec = smoothstep(0.68, 0.92, molten + exp(-dMouse * 3.5) * 0.28);
-          col = mix(col, gold, spec * 0.55);
-
-          float vig = smoothstep(1.15, 0.25, length(p * 0.85));
-          col *= (0.55 + 0.45 * vig);
-
-          return vec4(col, 1.0);
-        }
-      `;
-
-      const fsSource = isWebGL2 ? `#version 300 es
-        precision highp float;
-        in vec2 v_uv;
-        out vec4 outColor;
-        ${fsBody}
-        void main() { outColor = computeColor(v_uv); }
-      ` : `
-        precision mediump float;
-        varying vec2 v_uv;
-        ${fsBody}
-        void main() { gl_FragColor = computeColor(v_uv); }
-      `;
-
-      function compile(type, src) {
-        const shader = gl.createShader(type);
-        gl.shaderSource(shader, src);
-        gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-          gl.deleteShader(shader);
-          return null;
-        }
-        return shader;
-      }
-
-      const vs = compile(gl.VERTEX_SHADER, vsSource);
-      const fs = compile(gl.FRAGMENT_SHADER, fsSource);
-      if (!vs || !fs) return;
-
-      const prog = gl.createProgram();
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
-
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-        -1, -1,  1, -1, -1,  1,
-        -1,  1,  1, -1,  1,  1
-      ]), gl.STATIC_DRAW);
-
-      const posLoc = gl.getAttribLocation(prog, 'a_pos');
-      gl.enableVertexAttribArray(posLoc);
-      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-      const uRes = gl.getUniformLocation(prog, 'u_res');
-      const uTime = gl.getUniformLocation(prog, 'u_time');
-      const uMouse = gl.getUniformLocation(prog, 'u_mouse');
-      const uScroll = gl.getUniformLocation(prog, 'u_scroll');
-      const uVel = gl.getUniformLocation(prog, 'u_vel');
-      const uPulse = gl.getUniformLocation(prog, 'u_pulse');
-
-      let mouseX = 0.5, mouseY = 0.5;
-      let targetMouseX = 0.5, targetMouseY = 0.5;
-
-      window.addEventListener('pointermove', (event) => {
-        targetMouseX = event.clientX / Math.max(window.innerWidth, 1);
-        targetMouseY = 1.0 - (event.clientY / Math.max(window.innerHeight, 1));
-      });
-
-      // Look these up once instead of on every frame
-      const skewHeadings = Array.from(document.querySelectorAll('.kinetic-skew'))
-        .filter(el => el.id !== 'kineticTitleTop' && el.id !== 'kineticTitleBottom');
-      const titleTop = document.getElementById('kineticTitleTop');
-      const titleBottom = document.getElementById('kineticTitleBottom');
-      const marquee = document.getElementById('marqueeTrack1');
-
-      let lastScrollY = window.scrollY;
-      let scrollVelocity = 0;
-      let marqueeOffset = 0;
-
-      function drawFrame(now) {
-        gl.useProgram(prog);
-        gl.uniform2f(uRes, canvas.width, canvas.height);
-        gl.uniform1f(uTime, now * 0.001);
-        gl.uniform2f(uMouse, mouseX, mouseY);
-        const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
-        gl.uniform1f(uScroll, window.scrollY / maxScroll);
-        gl.uniform1f(uVel, Math.max(-35, Math.min(35, scrollVelocity)) * 0.08);
-        gl.uniform1f(uPulse, state.pulseStrength);
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
-      }
-
-      // "Reduce motion" setting on: draw one still frame and stop.
-      if (reduceMotion) {
-        drawFrame(4000);
-        return;
-      }
-
-      function animate(now) {
-        mouseX += (targetMouseX - mouseX) * 0.08;
-        mouseY += (targetMouseY - mouseY) * 0.08;
-
-        const currentY = window.scrollY;
-        const deltaY = currentY - lastScrollY;
-        lastScrollY = currentY;
-        scrollVelocity += (deltaY - scrollVelocity) * 0.18;
-        const clampedVel = Math.max(-35, Math.min(35, scrollVelocity));
-
-        state.pulseStrength *= 0.92;
-
-        const skewDeg = (clampedVel * 0.22).toFixed(2);
-        skewHeadings.forEach(el => {
-          el.style.transform = `skewX(${-skewDeg}deg)`;
-        });
-
-        if (titleTop && titleBottom) {
-          const shift = (currentY * 0.14).toFixed(1);
-          titleTop.style.transform = `translate3d(${-shift}px, 0, 0) skewX(${-skewDeg}deg)`;
-          titleBottom.style.transform = `translate3d(${shift}px, 0, 0) skewX(${skewDeg}deg)`;
-        }
-
-        if (marquee) {
-          // The ribbon text is written twice, so looping at half its width is seamless
-          const loopWidth = marquee.scrollWidth / 2;
-          marqueeOffset -= 0.8 + Math.abs(clampedVel) * 0.18;
-          if (loopWidth > 0 && marqueeOffset <= -loopWidth) marqueeOffset += loopWidth;
-          marquee.style.transform = `translate3d(${marqueeOffset}px, 0, 0)`;
-        }
-
-        drawFrame(now);
-        requestAnimationFrame(animate);
-      }
-      requestAnimationFrame(animate);
-    }
 
     // =========================================================================
     // 2. TILT CARDS & PHOTO GALLERY
@@ -1004,7 +766,6 @@
       renderPaymentButtons();
       loadBakeDay();
       document.getElementById('paymentPhotoInput').addEventListener('change', handlePaymentPhoto);
-      initWebGL2Background();
       document.querySelectorAll('.tilt-card').forEach(attach3DTilt);
       if (window.lucide) window.lucide.createIcons();
       updateUI(false);
